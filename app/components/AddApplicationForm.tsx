@@ -1,0 +1,23 @@
+import { createApplication } from "@/app/actions/applications";
+
+export default function AddApplicationForm() {
+    const input = "w-full rounded-lg border border-gray-300 px py-2 text-black";
+
+    return (
+        <form action={createApplication} className="space-y-3 rounded-xl border p-4">
+            <h2 className="text-lg font-semibold">Add Application</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <input name="company" placeholder="Company" required className={input} />
+                <input name="role" placeholder="Role" required className={input} />
+                <input name="link" type="url" placeholder="Job posting Link" className={input}/>
+                <input name="deadline" type="date" className={input} />
+
+            </div>
+            <textarea name="notes" placeholder="Notes" rows={2} className={input} />
+            <button className="rounded-lg bg-black px-4 py-2 text-white">Add</button>
+            
+        </form>
+
+    )
+
+}

@@ -1,18 +1,96 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { logout } from "@/app/actions/auth";
+import { redirect } from "next/navigation"
+import { auth } from "@/auth"
+import { prisma } from "@/lib/prisma"
+import { logout } from "@/app/actions/auth"
+import { deleteApplication, updateStatus } from "@/app/actions/applications"
+import AddApplicationForm from "@/app/components/AddApplicationForm"
+import { Suspense } from "react";
+import { connection } from "next/server"
 
-export default async function DashboardPage() {
-    const session = await auth();
-    if (!session?.user) redirect("/login");
+const STATUSES = ["APPLIED", "INTERVIEW", "OFFER", "REJECTED"]
 
+export default function DashboardPage() {
     return (
-        <main className="mx-auto mt-24 max-w-2xl space-y-4 px-4">
-            <h1 className="text-2xl font-bold text-italic"> welcome, {session.user.email}</h1>
-            <p>Your job board will live here.</p>
-            <form action={logout}>
-                <button className="rounded-lg bg-black px-3 py-2 text-white">Log Out</button>
-            </form>
-        </main>
+        <Suspense fallback={<p className="mx-auto mt-12 max-w-3xl px-4">Loading...</p>}>
+            <DashboardContent />
+        </Suspense>
     )
+}
+
+async function DashboardContent () {
+    await connection();
+  const session = await auth()
+  if (!session?.user?.id) redirect("/login")
+
+  const applications = await prisma.application.findMany({
+    where: { userId: session.user.id },
+    orderBy: { createdAt: "desc" },
+  })
+
+  return (
+    
+    <main className="mx-auto mt-12 max-w-3xl space-y-6 px-4 pb-12">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">
+          Welcome, {session.user.name ?? session.user.email}
+        </h1>
+        <form action={logout}>
+          <button className="rounded-lg border px-3 py-2">Log out</button>
+        </form>
+      </div>
+
+      <AddApplicationForm />
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Your applications ({applications.length})</h2>
+        {applications.length === 0 && (
+          <p className="text-gray-500">Nothing yet. Add your first application above.</p>
+        )}
+
+        {applications.map((app) => (
+          <div key={app.id} className="space-y-2 rounded-xl border p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-semibold">
+                    {app.company}
+                    <span className="ml-2 rounded-full border px-2 py-0.5 text-xs font-normal">
+                        {app.status}
+                    </span>
+                </p>
+                <p className="text-sm text-gray-600">{app.role}</p>
+                {app.deadline && (
+                  <p className="text-xs text-gray-500">
+                    Deadline: {app.deadline.toISOString().slice(0, 10)}
+                  </p>
+                )}
+                {app.link && (
+                  <a href={app.link} target="_blank" rel="noreferrer" className="text-sm underline">
+                    Job posting
+                  </a>
+                )}
+                {app.notes && <p className="mt-1 text-sm">{app.notes}</p>}
+              </div>
+
+              <form action={deleteApplication.bind(null, app.id)}>
+                <button className="text-sm text-red-600">Delete</button>
+              </form>
+            </div>
+
+            <form action={updateStatus.bind(null, app.id)} className="flex gap-2">
+              <select
+                key={app.status}
+                name="status"
+                defaultValue={app.status}
+                className="rounded-lg border px-2 py-1 text-black"
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>{s}</option>))}
+              </select>
+              <button className="rounded-lg border px-3 py-1 text-sm">Update status</button>
+            </form>
+          </div>
+        ))}
+      </section>
+    </main>
+  )
 }

@@ -7,7 +7,7 @@ type Action = (prev: { error?: string} | undefined, formData: FormData) => Promi
 
 export default function AuthForm({ action, mode }: { action: Action; mode: "login" | "signup"}) {
     const [state, formAction, pending] = useActionState(action, undefined);
-    const input = " w-full rounded-md border border-gray-300 px-3 py-2 text-black";
+    const input = " w-full rounded-md border border-gray-300 px-3 py-2 text-white";
 
     return (
         <form action={formAction} className="space-y-3">
