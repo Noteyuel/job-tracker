@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useOptimistic, useTransition } from "react"
 import {
     DndContext,
@@ -13,6 +14,7 @@ import {
 } from "@dnd-kit/core"
 import { CSS } from "@dnd-kit/utilities"
 import { deleteApplication, moveApplication } from "@/app/actions/applications"
+import EditDrawer from "@/app/components/EditDrawer"
 
 export type Status = "APPLIED" | "INTERVIEW" | "OFFER" | "REJECTED"
 
@@ -34,7 +36,7 @@ const COLUMNS: { id: Status; label: string }[] = [
     { id: "REJECTED", label: "Rejected" }
 ]
 
-function Card({ app }: { app: BoardApplication }) {
+function Card({ app, onOpen }: { app: BoardApplication; onOpen: (a: BoardApplication) => void }) {
     const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
         id: app.id,
     })
@@ -44,6 +46,7 @@ function Card({ app }: { app: BoardApplication }) {
             ref={setNodeRef}
             {...listeners}
             {...attributes}
+            onClick={() => onOpen(app)}
             style={{ transform: CSS.Translate.toString(transform) }}
             className={`cursor-grab touch-none space-y-1 rounded-lg border bg-white p-3 text-black shadow-sm ${
                 isDragging ? "relative z-10 opacity-80 shadow-lg" : "" 
@@ -53,7 +56,7 @@ function Card({ app }: { app: BoardApplication }) {
                         <p className="font-semibold">{app.company}</p>
                         <p className="text-sm text-gray-600">{app.role}</p>
                     </div>
-                    <form action={deleteApplication.bind(null,app.id)}>
+                    <form action={deleteApplication.bind(null,app.id)} onClick={(e) => e.stopPropagation()}>
                         <button className="text-xs text-red-600" aria-label="Delete application">
                             Delete
                         </button>
@@ -61,7 +64,7 @@ function Card({ app }: { app: BoardApplication }) {
                 </div>
                 {app.deadline && <p className="text-xs text-gray-500">Deadline: {app.deadline}</p>}
                 {app.link && (
-                    <a href={app.link} target="_blank" rel="noreferrer" className="text-xs underline">
+                    <a href={app.link} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-xs underline">
                         Job posting
                     </a>
                 )}
@@ -74,10 +77,12 @@ function Column({
     id,
     label,
     apps,
+    onOpen,
 }: {
     id: Status
     label: string
     apps: BoardApplication[]
+    onOpen: (a: BoardApplication) => void
 }) {
     const { setNodeRef, isOver } = useDroppable({ id })
     
@@ -92,7 +97,7 @@ function Column({
                 {label} <span className="text-gray-500">({apps.length})</span>
             </h3>
             {apps.map((app) => (
-                <Card key={app.id} app={app} />
+                <Card key={app.id} app={app} onOpen={onOpen} />
             ))}
         </div>
     )
@@ -100,6 +105,7 @@ function Column({
 
 export default function KanbanBoard({ applications }: { applications: BoardApplication[] }) {
     const [, startTransition ] = useTransition()
+    const [selected, setSelected] = useState<BoardApplication | null>(null)
 
     const [optimisticApps, moveOptimistic ] = useOptimistic(
         applications, 
@@ -131,6 +137,7 @@ export default function KanbanBoard({ applications }: { applications: BoardAppli
     }
 
     return (
+        <>
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
             <div className="grid gap-4 md:grid-cols-4">
                 {COLUMNS.map((col) =>(
@@ -140,11 +147,14 @@ export default function KanbanBoard({ applications }: { applications: BoardAppli
                     label={col.label}
                     apps={optimisticApps
                         .filter((a) => a.status === col.id)
-                        .sort((a, b) => a.position - b.position)} 
+                        .sort((a, b) => a.position - b.position)}
+                    onOpen={setSelected} 
                         />
                 ))}
             </div>
         </DndContext>
+        {selected && <EditDrawer key={selected.id} app={selected} onClose={() => setSelected(null)}/>}
+        </>
     )
 
 }

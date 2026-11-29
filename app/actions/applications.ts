@@ -79,4 +79,32 @@ export async function deleteApplication(id: string){
         where: { id, userId },
     })
     revalidatePath("/dashboard")
+}   
+
+// To perfom update changes to the applications
+
+export async function updateApplication(id: string, formData: FormData) {
+    const userId = await requireUserId()
+
+    const company = String(formData.get("company") ?? "").trim()
+    const role = String(formData.get("role") ?? "").trim()
+    if (!company || !role) return
+
+    const link = String(formData.get("link") ?? "").trim()
+    const notes = String(formData.get("notes") ?? "").trim()
+    const deadlineRaw = String(formData.get("deadline") ?? "")
+
+    await prisma.application.updateMany({
+        where: { id, userId }, //only your own records you can edit
+        data: {
+            company,
+            role,
+            link: link || null,
+            notes: notes || null,
+            deadline: deadlineRaw ? new Date(deadlineRaw) : null,
+        },
+
+    })
+
+    revalidatePath("/dashboard")
 }
