@@ -103,6 +103,7 @@ import { prisma } from "@/lib/prisma"
 import { logout } from "@/app/actions/auth"
 import AddApplicationForm from "@/app/components/AddApplicationForm"
 import KanbanBoard, { type BoardApplication } from "@/app/components/KanbanBoard"
+import Link from "next/link"
 
 export default function DashboardPage() {
   return (
@@ -141,9 +142,13 @@ async function DashboardContent() {
         <h1 className="text-2xl font-bold">
           Welcome, {session.user.name ?? session.user.email}
         </h1>
+       <div className="flex gap-2">
+        <Link href="/stats" className="rounded-lg border px-3 py-2">Stats</Link>
+        {/* added stats to access the stats page */}
         <form action={logout}>
           <button className="rounded-lg border px-3 py-2">Log out</button>
         </form>
+      </div>
       </div>
 
       <AddApplicationForm />
