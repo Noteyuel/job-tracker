@@ -7,6 +7,23 @@ import type { Status } from "@prisma/client";
 
 const STATUSES: Status[] = ["APPLIED", "INTERVIEW", "OFFER", "REJECTED"]
 
+export async function moveApplication(id: string, status: Status){
+    const userId = await requireUserId()
+    if (!STATUSES.includes(status)) return
+
+    //put the card at the end of its new column
+    const last = await prisma.application.aggregate({
+        where: { userId, status },
+        _max: { position: true},
+    })
+
+    await prisma.application.updateMany({
+        where: { id, userId },
+        data: { status, position: (last._max.position ?? -1) + 1},
+    })
+    revalidatePath("/dashboard")
+}
+
 async function requireUserId() {
     const session = await auth();
     if (!session?.user?.id) throw new Error("Unauthorized")
